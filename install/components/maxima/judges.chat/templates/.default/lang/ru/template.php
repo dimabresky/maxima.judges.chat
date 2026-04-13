@@ -1,0 +1,4 @@
+<?php
+$MESS['MAXIMA_JUDGES_CHAT_TITLE'] = 'Чат судей';
+$MESS['MAXIMA_JUDGES_CHAT_PLACEHOLDER'] = 'Сообщение…';
+$MESS['MAXIMA_JUDGES_CHAT_SEND'] = 'Отправить';
