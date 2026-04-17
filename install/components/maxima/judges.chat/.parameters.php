@@ -9,6 +9,11 @@ $arComponentParameters = [
 		'TYPE' => 'STRING',
 		'DEFAULT' => '',
 	],
+	'REQUEST_ID' => [
+		'NAME' => GetMessage('MAXIMA_JUDGES_CHAT_PARAM_REQUEST_ID'),
+		'TYPE' => 'STRING',
+		'DEFAULT' => '',
+	],
 	'JUDGE_ID' => [
 		'NAME' => GetMessage('MAXIMA_JUDGES_CHAT_PARAM_JUDGE_ID'),
 		'TYPE' => 'STRING',

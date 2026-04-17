@@ -17,6 +17,7 @@ class JudgesChatComponent extends CBitrixComponent implements Controllerable
 	public function onPrepareComponentParams($arParams)
 	{
 		$arParams['PROTOCOL_ID'] = (int) ($arParams['PROTOCOL_ID'] ?? 0);
+		$arParams['REQUEST_ID'] = (int) ($arParams['REQUEST_ID'] ?? 0);
 		$arParams['JUDGE_ID'] = (int) ($arParams['JUDGE_ID'] ?? 0);
 
 		return $arParams;
@@ -24,7 +25,7 @@ class JudgesChatComponent extends CBitrixComponent implements Controllerable
 
 	public function listKeysSignedParameters()
 	{
-		return ['PROTOCOL_ID'];
+		return ['PROTOCOL_ID', 'REQUEST_ID'];
 	}
 
 	public function configureActions()
@@ -57,7 +58,8 @@ class JudgesChatComponent extends CBitrixComponent implements Controllerable
 		}
 
 		$protocolId = $this->arParams['PROTOCOL_ID'];
-		if ($protocolId <= 0) {
+		$requestId = $this->arParams['REQUEST_ID'];
+		if ($protocolId <= 0 || $requestId <= 0) {
 			return;
 		}
 
@@ -66,7 +68,12 @@ class JudgesChatComponent extends CBitrixComponent implements Controllerable
 			return;
 		}
 
+		if (!JudgeChatHelper::isRequestForProtocol($protocolId, $requestId)) {
+			return;
+		}
+
 		$this->arResult['PROTOCOL_ID'] = $protocolId;
+		$this->arResult['REQUEST_ID'] = $requestId;
 		$this->arResult['CURRENT_USER_ID'] = $currentUserId;
 		$this->arResult['CHAT_UID'] = 'mjc' . str_replace('.', '', uniqid('', true));
 
@@ -100,13 +107,18 @@ class JudgesChatComponent extends CBitrixComponent implements Controllerable
 		global $USER;
 		$params = $this->getSignedActionParams();
 		$protocolId = (int) ($params['PROTOCOL_ID'] ?? 0);
+		$requestId = (int) ($params['REQUEST_ID'] ?? 0);
 		$userId = (int) $USER->GetID();
 
-		if ($protocolId <= 0 || !$USER->IsAuthorized()) {
+		if ($protocolId <= 0 || $requestId <= 0 || !$USER->IsAuthorized()) {
 			return ['success' => false, 'error' => 'protocol'];
 		}
 
 		if (!JudgeChatHelper::isJudgeOfProtocol($protocolId, $userId)) {
+			return ['success' => false, 'error' => 'access'];
+		}
+
+		if (!JudgeChatHelper::isRequestForProtocol($protocolId, $requestId)) {
 			return ['success' => false, 'error' => 'access'];
 		}
 
@@ -117,6 +129,7 @@ class JudgesChatComponent extends CBitrixComponent implements Controllerable
 			$db = MessageTable::getList([
 				'filter' => [
 					'=PROTOCOL_ID' => $protocolId,
+					'=REQUEST_ID' => $requestId,
 				],
 				'order' => ['ID' => 'DESC'],
 				'limit' => 50,
@@ -137,6 +150,7 @@ class JudgesChatComponent extends CBitrixComponent implements Controllerable
 		$db = MessageTable::getList([
 			'filter' => [
 				'=PROTOCOL_ID' => $protocolId,
+				'=REQUEST_ID' => $requestId,
 				'>ID' => $lastId,
 			],
 			'order' => ['ID' => 'ASC'],
@@ -160,13 +174,18 @@ class JudgesChatComponent extends CBitrixComponent implements Controllerable
 		global $USER;
 		$params = $this->getSignedActionParams();
 		$protocolId = (int) ($params['PROTOCOL_ID'] ?? 0);
+		$requestId = (int) ($params['REQUEST_ID'] ?? 0);
 		$userId = (int) $USER->GetID();
 
-		if ($protocolId <= 0 || !$USER->IsAuthorized()) {
+		if ($protocolId <= 0 || $requestId <= 0 || !$USER->IsAuthorized()) {
 			return ['success' => false, 'error' => 'protocol'];
 		}
 
 		if (!JudgeChatHelper::isJudgeOfProtocol($protocolId, $userId)) {
+			return ['success' => false, 'error' => 'access'];
+		}
+
+		if (!JudgeChatHelper::isRequestForProtocol($protocolId, $requestId)) {
 			return ['success' => false, 'error' => 'access'];
 		}
 
@@ -178,6 +197,7 @@ class JudgesChatComponent extends CBitrixComponent implements Controllerable
 		$last = MessageTable::getList([
 			'filter' => [
 				'=PROTOCOL_ID' => $protocolId,
+				'=REQUEST_ID' => $requestId,
 				'=AUTHOR_ID' => $userId,
 			],
 			'order' => ['ID' => 'DESC'],
@@ -194,6 +214,7 @@ class JudgesChatComponent extends CBitrixComponent implements Controllerable
 
 		$res = MessageTable::add([
 			'PROTOCOL_ID' => $protocolId,
+			'REQUEST_ID' => $requestId,
 			'AUTHOR_ID' => $userId,
 			'MESSAGE' => $text,
 			'DATE_CREATE' => new DateTime(),

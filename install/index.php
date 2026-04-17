@@ -37,7 +37,25 @@ class maxima_judges_chat extends CModule
 	public function InstallDB()
 	{
 		global $DB;
-		$DB->RunSQLBatch(__DIR__ . '/db/mysql/install.sql');
+
+		$tableName = 'm_maxima_protocol_chat_message';
+		$connection = \Bitrix\Main\Application::getConnection();
+
+		if (!$connection->isTableExists($tableName)) {
+			$DB->RunSQLBatch(__DIR__ . '/db/mysql/install.sql');
+
+			return;
+		}
+
+		$res = $DB->Query("SHOW COLUMNS FROM `{$tableName}` LIKE 'REQUEST_ID'");
+		if ($res && $res->Fetch()) {
+			return;
+		}
+
+		$DB->Query("ALTER TABLE `{$tableName}` ADD COLUMN `REQUEST_ID` int NOT NULL DEFAULT 0 AFTER `PROTOCOL_ID`");
+		$DB->Query("ALTER TABLE `{$tableName}` ADD INDEX `ix_protocol_request` (`PROTOCOL_ID`, `REQUEST_ID`)");
+		$DB->Query("ALTER TABLE `{$tableName}` DROP INDEX `ix_protocol_last`");
+		$DB->Query("ALTER TABLE `{$tableName}` ADD INDEX `ix_protocol_last` (`PROTOCOL_ID`, `REQUEST_ID`, `ID`)");
 	}
 
 	public function UnInstallDB()

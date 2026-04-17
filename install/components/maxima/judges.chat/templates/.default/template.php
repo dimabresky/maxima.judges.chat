@@ -68,6 +68,7 @@ $signedParameters = $this->__component->getSignedParameters();
 	var maxMessageId = 0;
 	var lastSeenId = 0;
 	var pollTimer = null;
+	var highlightMessageTimer = null;
 
 	function escapeHtml(s) {
 		return jQuery('<div/>').text(s).html();
@@ -95,14 +96,58 @@ $signedParameters = $this->__component->getSignedParameters();
 		}
 	}
 
-	function triggerNewMessageShake() {
-		var el = $collapsed[0];
-		if (!el) {
+	function clearMessageHighlight() {
+		$messages.find('.maxima-judges-chat__msg--recent').removeClass('maxima-judges-chat__msg--recent');
+		if (highlightMessageTimer) {
+			clearTimeout(highlightMessageTimer);
+			highlightMessageTimer = null;
+		}
+	}
+
+	/**
+	 * Подсветка последнего добавленного сообщения.
+	 * @param {boolean} persistUntilPanelOpen — если true (чат свёрнут), таймер не запускается,
+	 *   подсветка держится до открытия панели, чтобы получатель увидел её после открытия.
+	 */
+	function highlightLastArrivedMessage(persistUntilPanelOpen) {
+		clearMessageHighlight();
+		var $last = $messages.find('.maxima-judges-chat__msg').last();
+		if (!$last.length) {
 			return;
 		}
-		$collapsed.removeClass('maxima-judges-chat__collapsed--shake');
-		void el.offsetWidth;
-		$collapsed.addClass('maxima-judges-chat__collapsed--shake');
+		$last.addClass('maxima-judges-chat__msg--recent');
+		if (persistUntilPanelOpen) {
+			return;
+		}
+		highlightMessageTimer = setTimeout(function () {
+			$last.removeClass('maxima-judges-chat__msg--recent');
+			highlightMessageTimer = null;
+		}, 6500);
+	}
+
+	function scheduleHighlightFadeAfterOpen() {
+		if (highlightMessageTimer) {
+			clearTimeout(highlightMessageTimer);
+			highlightMessageTimer = null;
+		}
+		var $recent = $messages.find('.maxima-judges-chat__msg--recent');
+		if (!$recent.length) {
+			return;
+		}
+		highlightMessageTimer = setTimeout(function () {
+			$messages.find('.maxima-judges-chat__msg--recent').removeClass('maxima-judges-chat__msg--recent');
+			highlightMessageTimer = null;
+		}, 6500);
+	}
+
+	function setUnreadCollapsed(unread) {
+		if (unread) {
+			$dot.removeClass('is-hidden');
+			$collapsed.addClass('maxima-judges-chat__collapsed--unread');
+		} else {
+			$dot.addClass('is-hidden');
+			$collapsed.removeClass('maxima-judges-chat__collapsed--unread');
+		}
 	}
 
 	function applyNewMessages(list, fromPoll) {
@@ -117,13 +162,15 @@ $signedParameters = $this->__component->getSignedParameters();
 			}
 			$messages.append(renderMessage(m));
 		}
+		if (list.length) {
+			highlightLastArrivedMessage(!panelOpen);
+		}
 		if (showDot) {
-			$dot.removeClass('is-hidden');
-			triggerNewMessageShake();
+			setUnreadCollapsed(true);
 		}
 		if (panelOpen) {
 			lastSeenId = maxMessageId;
-			$dot.addClass('is-hidden');
+			setUnreadCollapsed(false);
 			scrollBottom();
 		}
 	}
@@ -193,9 +240,10 @@ $signedParameters = $this->__component->getSignedParameters();
 		$collapsed.addClass('is-hidden');
 		$panel.removeClass('is-hidden');
 		lastSeenId = maxMessageId;
-		$dot.addClass('is-hidden');
+		setUnreadCollapsed(false);
 		scrollBottom();
 		$input.focus();
+		scheduleHighlightFadeAfterOpen();
 	}
 
 	function closePanel() {
@@ -230,12 +278,13 @@ $signedParameters = $this->__component->getSignedParameters();
 			}
 			$input.val('');
 			$messages.append(renderMessage(res.message));
+			highlightLastArrivedMessage();
 			if (res.message.id > maxMessageId) {
 				maxMessageId = res.message.id;
 			}
 			if (panelOpen) {
 				lastSeenId = maxMessageId;
-				$dot.addClass('is-hidden');
+				setUnreadCollapsed(false);
 			}
 			scrollBottom();
 		});

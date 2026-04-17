@@ -23,6 +23,10 @@ class MessageTable extends DataManager
 				'data_type' => 'integer',
 				'required' => true,
 			],
+			'REQUEST_ID' => [
+				'data_type' => 'integer',
+				'required' => true,
+			],
 			'AUTHOR_ID' => [
 				'data_type' => 'integer',
 				'required' => true,

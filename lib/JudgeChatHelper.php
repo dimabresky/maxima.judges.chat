@@ -2,6 +2,7 @@
 
 namespace Maxima\JudgesChat;
 
+use CIBlockElement;
 use CUser;
 use Maxima\Models\SPJudesRelationsTable;
 
@@ -57,6 +58,31 @@ class JudgeChatHelper
 		])->fetch();
 
 		return (bool) $row;
+	}
+
+	/** Заявка спортсмена (элемент инфоблока) привязана к данному стартовому протоколу (свойство PROTOCOL_ID). */
+	public static function isRequestForProtocol(int $protocolId, int $requestId): bool
+	{
+		if ($protocolId <= 0 || $requestId <= 0) {
+			return false;
+		}
+
+		$dbRes = CIBlockElement::GetByID($requestId);
+		if (!$dbRes) {
+			return false;
+		}
+		$el = $dbRes->GetNextElement();
+		if (!$el) {
+			return false;
+		}
+		$props = $el->GetProperties();
+		$raw = $props['PROTOCOL_ID']['VALUE'] ?? null;
+		if (is_array($raw)) {
+			$raw = reset($raw);
+		}
+		$pid = (int) $raw;
+
+		return $pid === $protocolId;
 	}
 
 	public static function sanitizeMessage(string $text): string
